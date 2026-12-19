@@ -138,6 +138,9 @@ new version opens them: a Subcategory column is added and nothing else changes.
 
 ## Updating the app later
 
+To have updates go live automatically from GitHub instead, see
+[AUTO-DEPLOY.md](AUTO-DEPLOY.md). Otherwise, update it by hand:
+
 When the code changes, paste the new `Code.gs` and `Index.html` into the Apps Script
 editor and save. Then click **Deploy → Manage deployments**, click the pencil icon, set
 **Version** to **New version**, and click **Deploy**. The link stays the same. If an

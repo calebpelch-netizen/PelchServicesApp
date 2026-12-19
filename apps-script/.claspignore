@@ -1,0 +1,5 @@
+# Only these three files go to Google. Everything else stays in GitHub.
+**/**
+!Code.gs
+!Index.html
+!appsscript.json

@@ -1,0 +1,67 @@
+# Pushes apps-script/ to the Google Apps Script project and updates the live
+# web app (same link) whenever those files change on the default branch.
+# One-time setup: apps-script/AUTO-DEPLOY.md
+name: Deploy to Google Apps Script
+
+on:
+  push:
+    paths:
+      - 'apps-script/Code.gs'
+      - 'apps-script/Index.html'
+      - 'apps-script/appsscript.json'
+      - 'apps-script/.clasp.json'
+      - 'apps-script/deploy-id.txt'
+      - '.github/workflows/deploy-apps-script.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check setup
+        id: check
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          missing=""
+          [ -z "$CLASPRC_JSON" ] && missing="$missing the CLASPRC_JSON secret,"
+          grep -q PASTE_ apps-script/.clasp.json && missing="$missing the Script ID in apps-script/.clasp.json,"
+          grep -q PASTE_ apps-script/deploy-id.txt && missing="$missing the Deployment ID in apps-script/deploy-id.txt,"
+          if [ -n "$missing" ]; then
+            echo "::notice::Auto-deploy isn't set up yet. Missing:${missing%,}. See apps-script/AUTO-DEPLOY.md."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'yes'
+        with:
+          node-version: 20
+
+      - name: Push code to Apps Script
+        if: steps.check.outputs.ready == 'yes'
+        working-directory: apps-script
+        run: npx --yes @google/clasp@2.4.2 push --force
+
+      - name: Update the live web app
+        if: steps.check.outputs.ready == 'yes'
+        working-directory: apps-script
+        run: |
+          id=$(tr -d '[:space:]' < deploy-id.txt)
+          npx --yes @google/clasp@2.4.2 deploy --deploymentId "$id" --description "GitHub ${GITHUB_SHA::7}"
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f ~/.clasprc.json
