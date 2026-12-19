@@ -26,7 +26,7 @@ jobs:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check setup
         id: check
@@ -45,10 +45,10 @@ jobs:
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.check.outputs.ready == 'yes'
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Push code to Apps Script
         if: steps.check.outputs.ready == 'yes'
