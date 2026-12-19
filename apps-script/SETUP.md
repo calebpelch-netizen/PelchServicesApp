@@ -38,6 +38,9 @@ account will own the sheet.
    - Click **Review permissions** and pick your Google account.
    - You'll see **"Google hasn't verified this app."** That's normal for a script you
      wrote yourself. Click **Advanced**, then **Go to Shop inventory (unsafe)**.
+   - Google lists what the script can do, including **See, edit, create and delete all
+     your Google Sheets spreadsheets**. It needs that so the Settings screen can link
+     a different sheet. It only ever opens the sheet the app is linked to.
    - Click **Allow**.
 4. Go back to the sheet's tab. You should now see three tabs at the bottom: **Parts**,
    **Categories** and **Activity**, with every part from the shop notes in **Parts**.
@@ -55,7 +58,19 @@ account will own the sheet.
      don't post it publicly.
 4. Click **Deploy**, then copy the **Web app URL**. That's the link for the crew.
 
-## 5. Put it on everyone's phone
+## 5. Set the admin PIN
+
+Do this right away, before you send the link to anyone.
+
+1. Open the Web app URL yourself and tap **Settings**.
+2. Under **Admin PIN**, type a 4 to 8 digit PIN, change **Flag orders older than** if
+   you want something other than 14 days, and tap **Save**.
+
+The first PIN anyone enters becomes the admin PIN, which is why you set it first. After
+that, the PIN is needed to link a different sheet or change the follow-up days. Five
+wrong tries locks those for 10 minutes.
+
+## 6. Put it on everyone's phone
 
 1. Text or email the Web app URL to the crew.
 2. On the phone, open it, sign in with Google if asked, and type your name when the app
@@ -63,6 +78,26 @@ account will own the sheet.
 3. Add it to the home screen so it opens like an app:
    - **iPhone (Safari):** Share button → **Add to Home Screen**.
    - **Android (Chrome):** ⋮ menu → **Add to Home screen**.
+
+## The Settings screen
+
+Tap **Settings** at the top of the app.
+
+- **Google Sheet** shows which sheet the app saves to, with a link to open it. To switch
+  to another sheet, paste its link and tap **Link sheet** (admin PIN needed). The app
+  adds its Parts, Categories and Activity tabs to that sheet, filled with the starter
+  list, and leaves any other tabs alone. If the sheet already has those three tabs, the
+  app uses them as they are. The Google account that deployed the app must be able to
+  edit the sheet.
+- **Go back to the attached sheet** switches back to the sheet the script was created
+  from.
+- **Follow-up** sets how many days an order can wait before it's flagged red.
+- **This phone: Your name** is the name the activity log shows for changes from this
+  phone.
+
+**Forgot the admin PIN?** In the Apps Script editor, click **Project Settings** (the gear
+on the left), scroll to **Script Properties**, and delete `ADMIN_PIN`. The next PIN
+entered in Settings becomes the new one.
 
 ## Using the sheet directly
 
@@ -85,7 +120,9 @@ by name and position.
 
 When the code changes, paste the new `Code.gs` and `Index.html` into the Apps Script
 editor and save. Then click **Deploy → Manage deployments**, click the pencil icon, set
-**Version** to **New version**, and click **Deploy**. The link stays the same.
+**Version** to **New version**, and click **Deploy**. The link stays the same. If an
+update needs new permissions, Google asks you to approve them again the next time you
+run something in the editor or open the app.
 
 ## Good to know
 

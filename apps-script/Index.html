@@ -96,6 +96,15 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
 #toast.on{display:flex}
 #toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:600;min-height:40px;padding:0 10px}
 .note{color:var(--mut);font-size:13px}
+#setDlg{width:min(560px,calc(100vw - 32px))}
+#setDlg h3{font:700 20px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:10px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+#setDlg .note{margin:0}
+.now{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:15px;margin:0}
+.now a{color:var(--ord);font-weight:600}
+.now.bad{color:var(--need)}
+#sMsg{margin:0;font-weight:600;min-height:1.5em}
+#sMsg.err{color:var(--need)}
+.foot .btn{flex:0 0 auto}
 .sync{margin:10px 0 0;font-size:14px;color:#a9b6c1}
 .sync button{background:none;border:0;color:#eef2f5;text-decoration:underline;padding:4px 0;min-height:32px;font-size:14px}
 </style>
@@ -111,6 +120,7 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
    <div class="acts">
     <button class="btn" id="undo" type="button" disabled>Undo</button>
     <button class="btn" id="refresh" type="button">Refresh</button>
+    <button class="btn" id="setBtn" type="button">Settings</button>
     <button class="btn pri" id="add" type="button">Add item</button>
    </div>
   </div>
@@ -118,7 +128,7 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
   <div class="kpis">
    <button class="kpi n" type="button" data-f="need"><div class="big" id="kNeed">–</div><span>Need to order</span></button>
    <button class="kpi o" type="button" data-f="ordered"><div class="big" id="kOrd">–</div><span>On order</span></button>
-   <button class="kpi l" type="button" data-f="late"><div class="big" id="kLate">–</div><span>Ordered over 14 days ago</span></button>
+   <button class="kpi l" type="button" data-f="late"><div class="big" id="kLate">–</div><span id="kLateL">Ordered over 14 days ago</span></button>
    <button class="kpi" type="button" data-f="all"><div class="big" id="kAll">–</div><span>Parts tracked</span></button>
   </div>
  </div>
@@ -195,11 +205,41 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
  </form>
 </dialog>
 
+<dialog id="setDlg">
+ <form id="setFrm" method="dialog">
+  <h2>Settings</h2>
+
+  <h3>Google Sheet</h3>
+  <p class="now" id="sNow">Checking…</p>
+  <label>Link a different sheet<input id="sLink" placeholder="Paste a Google Sheets link" autocomplete="off"></label>
+  <p class="note">The app adds its Parts, Categories and Activity tabs to that sheet and saves there from then on. Existing tabs in it are left alone. The Google account that deployed the app must be able to edit the sheet.</p>
+  <div class="foot">
+   <button class="btn pri" id="sLinkBtn" type="button">Link sheet</button>
+   <button class="btn" id="sUnlink" type="button" hidden>Go back to the attached sheet</button>
+  </div>
+
+  <h3>Follow-up</h3>
+  <div class="two">
+   <label>Flag orders older than (days)<input id="sLate" type="number" min="1" max="365" inputmode="numeric"></label>
+   <div class="foot" style="align-self:end"><button class="btn" id="sSave" type="button">Save</button></div>
+  </div>
+
+  <h3>Admin PIN</h3>
+  <label><span id="sPinL">Admin PIN</span><input id="sPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+  <p class="note" id="sPinN">Needed to link a sheet or change follow-up days.</p>
+
+  <h3>This phone</h3>
+  <label>Your name<input id="sMe" maxlength="60" autocomplete="name"></label>
+
+  <p id="sMsg" role="status"></p>
+  <div class="foot"><span class="sp"></span><button class="btn" id="sClose" type="button">Done</button></div>
+ </form>
+</dialog>
+
 <div id="toast" role="status"><span id="tMsg"></span><button id="tUndo" type="button">Undo</button></div>
 
 <script>
 {
-const LATE=14;
 const LBL={ok:'Have',need:'Need',ordered:'Ordered'};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -212,7 +252,7 @@ const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-let S={cats:[],items:[],log:[],f:'all',q:'',open:[],loaded:false};
+let S={cats:[],items:[],log:[],f:'all',q:'',open:[],loaded:false,late:14};
 try{const o=JSON.parse(ls.get('inv-open'));if(Array.isArray(o))S.open=o}catch(e){}
 let me=ls.get('inv-me')||'';
 const undoStack=[];
@@ -225,13 +265,19 @@ function run(fn,...args){
 function setSync(t){$('sync').textContent=t}
 function syncedText(){return lastSync?'Saved · updated '+new Date(lastSync).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):''}
 function apply(d){
- S.cats=d.cats;S.items=d.items;S.log=d.log;S.loaded=true;lastSync=Date.now();
+ S.cats=d.cats;S.items=d.items;S.log=d.log;S.late=d.lateDays||14;S.loaded=true;lastSync=Date.now();
  setSync(syncedText());render();
 }
 async function refresh(){
  if(pending)return;
  try{const d=await run('getData');if(!pending){if(JSON.stringify(d.items)!==JSON.stringify(S.items))undoStack.length=0;apply(d)}}
- catch(e){setSync('Offline: could not reach the Google Sheet');if(!S.loaded)$('list').innerHTML='<p class="empty">Could not load the inventory. Check your connection, then tap Refresh.</p>'}
+ catch(e){
+  const m=e&&e.message||'';
+  if(/NO_SHEET/.test(m)){setSync('No Google Sheet linked');$('list').innerHTML='<p class="empty">No Google Sheet is linked yet. Open Settings and paste a sheet link to get started.</p>';if(!$('setDlg').open)openSettings();return}
+  if(/linked Google Sheet/.test(m)){setSync('Linked sheet not found');$('list').innerHTML='<p class="empty"></p>';$('list').firstChild.textContent=m;return}
+  setSync('Offline: could not reach the Google Sheet');
+  if(!S.loaded)$('list').innerHTML='<p class="empty">Could not load the inventory. Check your connection, then tap Refresh.</p>';
+ }
 }
 /* Apply the change on screen right away, then save it. undo = {items:[before], remove:[ids]} */
 async function act(msg,local,fn,args,undo){
@@ -265,7 +311,7 @@ function toast(m,u){$('tMsg').textContent=m;$('tUndo').hidden=!u;$('toast').clas
 
 /* ---------- view ---------- */
 const catOf=n=>S.cats.find(c=>c.name===n)||{name:n,color:'#6b7a86'};
-const isLate=it=>it.status==='ordered'&&it.date&&since(it.date)>LATE;
+const isLate=it=>it.status==='ordered'&&it.date&&since(it.date)>S.late;
 function setStatus(it,s){it.status=s;it.date=s==='ordered'?today():''}
 
 function match(it){
@@ -297,6 +343,7 @@ function render(){
  $('kNeed').textContent=need.length;
  $('kOrd').textContent=ord.length;
  $('kLate').textContent=ord.filter(isLate).length;
+ $('kLateL').textContent=`Ordered over ${S.late} days ago`;
  $('kAll').textContent=its.length;
 
  const filtered=S.f!=='all'||!!S.q.trim();
@@ -325,7 +372,7 @@ function render(){
  const byDate={};
  ord.forEach(i=>{(byDate[i.date||'']??=[]).push(i)});
  const dates=Object.keys(byDate).sort();
- $('ordL').innerHTML=dates.length?dates.map(d=>`<div class="batch"><div><b>${byDate[d].length} part${byDate[d].length>1?'s':''}</b> ${d?`ordered ${esc(fd(d))}`:'no date'}${d&&since(d)>LATE?`<small class="sub late">${since(d)} days ago. Follow up</small>`:''}</div><button class="btn" type="button" data-act="recv" data-d="${esc(d)}">Received</button></div><ul>${byDate[d].map(i=>`<li>${esc(i.name)} <small>${esc(i.cat)}</small></li>`).join('')}</ul>`).join(''):`<p class="empty">Nothing on order.</p>`;
+ $('ordL').innerHTML=dates.length?dates.map(d=>`<div class="batch"><div><b>${byDate[d].length} part${byDate[d].length>1?'s':''}</b> ${d?`ordered ${esc(fd(d))}`:'no date'}${d&&since(d)>S.late?`<small class="sub late">${since(d)} days ago. Follow up</small>`:''}</div><button class="btn" type="button" data-act="recv" data-d="${esc(d)}">Received</button></div><ul>${byDate[d].map(i=>`<li>${esc(i.name)} <small>${esc(i.cat)}</small></li>`).join('')}</ul>`).join(''):`<p class="empty">Nothing on order.</p>`;
 
  $('logL').innerHTML=S.log.slice(0,15).map(l=>`<li>${esc(l.m)}<small>${esc(l.who)} · ${esc(new Date(l.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small></li>`).join('');
 }
@@ -373,6 +420,53 @@ $('frm').addEventListener('submit',e=>{
   if(it)Object.assign(it,vals);else S.items.push(vals);
  },'saveItem',[vals],it?{items:[clone(it)],remove:[]}:{items:[],remove:[vals.id]});
 });
+
+/* ---------- settings ---------- */
+function sMsg(t,bad){$('sMsg').textContent=t;$('sMsg').className=bad?'err':''}
+function showSettings(st){
+ const now=$('sNow');now.className='now'+(st.error||st.source==='none'?' bad':'');now.textContent='';
+ if(st.error)now.textContent=st.error;
+ else if(st.source==='none')now.textContent='No sheet linked yet. Paste a Google Sheets link below.';
+ else{
+  now.append(st.source==='linked'?'Saving to ':'Saving to the attached sheet ');
+  const a=document.createElement('a');a.textContent=st.name||'Google Sheet';a.target='_blank';a.rel='noopener';
+  if(/^https:\/\/docs\.google\.com\//.test(st.url))a.href=st.url;
+  now.append(a);
+ }
+ $('sUnlink').hidden=st.source!=='linked';
+ $('sLate').value=st.lateDays;
+ $('sPinL').textContent=st.hasPin?'Admin PIN':'Choose an admin PIN (4 to 8 digits)';
+ $('sPinN').textContent=st.hasPin?'Needed to link a sheet or change follow-up days.':'No PIN is set yet. The first PIN entered here becomes the admin PIN, so pick one and keep it to yourself.';
+}
+async function openSettings(){
+ $('sMe').value=me;$('sLink').value='';$('sPin').value='';sMsg('');
+ if(!$('setDlg').open)$('setDlg').showModal();
+ try{showSettings(await run('getSettings'))}catch(e){sMsg(e.message||'Could not load settings',true)}
+}
+async function adminCall(btn,busy,fn,args,done){
+ if(!$('sPin').value.trim()){sMsg('Enter the admin PIN first.',true);$('sPin').focus();return}
+ btn.disabled=true;sMsg(busy);
+ try{const st=await run(fn,...args,$('sPin').value.trim());showSettings(st);sMsg(done(st))}
+ catch(e){sMsg(e.message||'That didn\'t work. Try again.',true)}
+ btn.disabled=false;
+}
+$('setBtn').addEventListener('click',openSettings);
+$('sClose').addEventListener('click',()=>$('setDlg').close());
+$('sLinkBtn').addEventListener('click',()=>{
+ if(!$('sLink').value.trim()){sMsg('Paste a Google Sheets link first.',true);$('sLink').focus();return}
+ adminCall($('sLinkBtn'),'Linking… this can take a few seconds.','linkSheet',[$('sLink').value],st=>{
+  $('sLink').value='';undoStack.length=0;S.loaded=false;$('list').innerHTML='<p class="empty">Loading the inventory from the Google Sheet…</p>';refresh();
+  return `Linked. The app now saves to "${st.name}".`;
+ });
+});
+$('sUnlink').addEventListener('click',()=>adminCall($('sUnlink'),'Switching…','unlinkSheet',[],st=>{
+ undoStack.length=0;S.loaded=false;refresh();
+ return st.source==='attached'?`Back to the attached sheet, "${st.name}".`:'Unlinked. No sheet is attached to this script, so link one above.';
+}));
+$('sSave').addEventListener('click',()=>adminCall($('sSave'),'Saving…','saveSettings',[{lateDays:$('sLate').value}],st=>{
+ S.late=st.lateDays;render();return `Orders older than ${st.lateDays} days will be flagged.`;
+}));
+$('sMe').addEventListener('change',()=>{const v=$('sMe').value.trim();if(v){me=v;ls.set('inv-me',me);render()}});
 
 /* ---------- name ---------- */
 function askName(){$('fMe').value=me;$('nameDlg').showModal();$('fMe').focus()}
@@ -428,7 +522,7 @@ $('copy').addEventListener('click',async()=>{
 $('q').addEventListener('input',()=>{S.q=$('q').value;render()});
 
 /* keep up with other people's changes */
-setInterval(()=>{if(document.visibilityState==='visible'&&!$('dlg').open)refresh()},30000);
+setInterval(()=>{if(document.visibilityState==='visible'&&!$('dlg').open&&!$('setDlg').open)refresh()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>15000)refresh()});
 
 render();

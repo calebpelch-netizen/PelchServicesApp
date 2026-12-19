@@ -18,6 +18,7 @@ const ST = { ok: 'Have', need: 'Need', ordered: 'Ordered' };
 const ST_BACK = { have: 'ok', need: 'need', ordered: 'ordered' };
 const DEFAULT_COLOR = '#6b7a86';
 const SEED_DATE = '2026-10-16';
+const DEFAULT_LATE_DAYS = 14;
 
 const SEED_CATS = [
   ['Gas pipe, 1/2" fittings', '#e2a400'],
@@ -49,7 +50,7 @@ function doGet() {
 
 /** Creates and fills any missing tab. Safe to run again: it never touches a tab that exists. */
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book_();
   const now = new Date();
 
   if (!ss.getSheetByName(CATS)) {
@@ -90,7 +91,7 @@ function setup() {
 /* ---------- reads ---------- */
 
 function getData() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book_();
   if (!ss.getSheetByName(PARTS) || !ss.getSheetByName(CATS) || !ss.getSheetByName(LOG)) {
     withLock_(setup);
   }
@@ -138,7 +139,7 @@ function getData() {
     return { t: t, who: String(r[1]), m: String(r[2]) };
   }) : [];
 
-  return { cats: cats, items: items, log: log, at: Date.now() };
+  return { cats: cats, items: items, log: log, lateDays: lateDays_(), at: Date.now() };
 }
 
 /* ---------- writes (each returns fresh data) ---------- */
@@ -209,6 +210,119 @@ function restore(items, removeIds, who) {
   return getData();
 }
 
+/* ---------- settings ---------- */
+/*
+ * Which Google Sheet the app saves to. A sheet linked on the Settings screen wins;
+ * otherwise the sheet this script is attached to (Extensions -> Apps Script).
+ * Shared settings are protected by an admin PIN, chosen the first time someone
+ * links a sheet or saves settings. To reset a forgotten PIN, open the script's
+ * Project Settings -> Script Properties and delete ADMIN_PIN.
+ */
+
+let book;
+function book_() {
+  if (book) return book;
+  const id = props_().getProperty('SHEET_ID');
+  if (id) {
+    try { book = SpreadsheetApp.openById(id); } catch (e) {
+      throw new Error('Can\'t open the linked Google Sheet. It may have been deleted, or the account that deployed the app lost access. Link a sheet again in Settings.');
+    }
+    return book;
+  }
+  book = SpreadsheetApp.getActiveSpreadsheet();
+  if (!book) throw new Error('NO_SHEET');
+  return book;
+}
+
+function props_() {
+  return PropertiesService.getScriptProperties();
+}
+
+function lateDays_() {
+  const n = Number(props_().getProperty('LATE_DAYS'));
+  return n >= 1 && n <= 365 ? Math.round(n) : DEFAULT_LATE_DAYS;
+}
+
+function getSettings() {
+  const p = props_();
+  const out = { source: 'none', name: '', url: '', lateDays: lateDays_(), hasPin: !!p.getProperty('ADMIN_PIN'), error: '' };
+  try {
+    const ss = book_();
+    out.source = p.getProperty('SHEET_ID') ? 'linked' : 'attached';
+    out.name = ss.getName();
+    out.url = ss.getUrl();
+  } catch (e) {
+    out.error = e.message === 'NO_SHEET' ? '' : e.message;
+  }
+  return out;
+}
+
+/** Links the app to another Google Sheet, given its link or ID, and adds the app's tabs to it. */
+function linkSheet(urlOrId, pin) {
+  checkPin_(pin);
+  const id = sheetId_(urlOrId);
+  if (!id) throw new Error('That doesn\'t look like a Google Sheets link.');
+  let ss;
+  try { ss = SpreadsheetApp.openById(id); } catch (e) {
+    throw new Error('Can\'t open that sheet. Make sure it\'s a Google Sheet and that the Google account that deployed the app can edit it.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    props_().setProperty('SHEET_ID', id);
+    book = ss;
+    setup();
+    log_('Settings', 'Linked this Google Sheet to the app');
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return getSettings();
+}
+
+/** Goes back to the sheet the script is attached to. */
+function unlinkSheet(pin) {
+  checkPin_(pin);
+  props_().deleteProperty('SHEET_ID');
+  book = null;
+  return getSettings();
+}
+
+function saveSettings(settings, pin) {
+  checkPin_(pin);
+  const n = Math.round(Number(settings && settings.lateDays));
+  if (!(n >= 1 && n <= 365)) throw new Error('Follow-up days must be between 1 and 365.');
+  props_().setProperty('LATE_DAYS', String(n));
+  return getSettings();
+}
+
+/** First use sets the PIN. After 5 wrong tries, waits 10 minutes. */
+function checkPin_(pin) {
+  pin = String(pin || '').trim();
+  const p = props_();
+  const saved = p.getProperty('ADMIN_PIN');
+  if (!saved) {
+    if (!/^\d{4,8}$/.test(pin)) throw new Error('Choose an admin PIN of 4 to 8 digits.');
+    p.setProperty('ADMIN_PIN', pin);
+    return;
+  }
+  const cache = CacheService.getScriptCache();
+  const tries = Number(cache.get('pinTries') || 0);
+  if (tries >= 5) throw new Error('Too many wrong PINs. Try again in 10 minutes.');
+  if (pin !== saved) {
+    cache.put('pinTries', String(tries + 1), 600);
+    throw new Error('Wrong admin PIN.');
+  }
+  cache.remove('pinTries');
+}
+
+function sheetId_(s) {
+  s = String(s || '').trim();
+  const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/);
+  if (m) return m[1];
+  return /^[a-zA-Z0-9_-]{20,}$/.test(s) ? s : '';
+}
+
 /* ---------- helpers ---------- */
 
 function withLock_(fn) {
@@ -223,7 +337,7 @@ function withLock_(fn) {
 }
 
 function sheet_(name) {
-  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  return book_().getSheetByName(name);
 }
 
 /** id -> sheet row number */
@@ -311,7 +425,7 @@ function dateText_(v, tz) {
 }
 
 function today_() {
-  return Utilities.formatDate(new Date(), SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  return Utilities.formatDate(new Date(), book_().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
 }
 
 function cleanColor_(v) {
