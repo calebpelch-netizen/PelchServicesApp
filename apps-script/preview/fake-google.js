@@ -16,6 +16,7 @@ var GAS = (function () {
       for (var i = this.d.length - 1; i >= 0; i--) if ((this.d[i] || []).some(function (v) { return v !== '' && v != null; })) return i + 1;
       return 0;
     },
+    getLastColumn: function () { return this.lastCol(); },
     lastCol: function () { return Math.max.apply(null, [1].concat(this.d.map(function (r) { return (r || []).length; }))); },
     getRange: function (r, c, nr, nc) {
       if (typeof r === 'string') return { setNumberFormat: function () { return this; } };
@@ -114,6 +115,7 @@ var GAS = (function () {
   /*@@CODE_GS@@*/
 
   var fns = { getData: getData, setStatus: setStatus, saveItem: saveItem, deleteItem: deleteItem, restore: restore,
+    saveCategory: saveCategory, deleteCategory: deleteCategory, moveCategory: moveCategory,
     getSettings: getSettings, linkSheet: linkSheet, unlinkSheet: unlinkSheet, saveSettings: saveSettings };
   var api = {};
   Object.keys(fns).forEach(function (n) {

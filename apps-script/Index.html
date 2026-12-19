@@ -10,6 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f161d);--ink:light-dark(#15212b,#e8edf1);--mut:light-dark(#5a6671,#98a5b0);--line:light-dark(#e1e5e8,#25313c);--soft:light-dark(#f3f5f6,#17212b);--band:light-dark(#15212b,#0a1016);--need:light-dark(#c81f27,#ff5a60);--ord:light-dark(#1d66c4,#5aa2ff);--cu:#c4762f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -51,12 +52,11 @@ section.cat.open .ch{border-bottom:2px solid var(--ink)}
 .tog{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;background:none;border:0;padding:12px 0;text-align:left;min-height:56px}
 .tog h2{font-size:24px;font-weight:700}
 .tog svg{flex:none;transition:transform .15s;color:var(--mut)}
-section.cat.open .tog svg{transform:rotate(90deg)}
+section.cat.open>.ch .tog svg{transform:rotate(90deg)}
 .ch em .n{color:var(--need);font-weight:600}.ch em .o{color:var(--ord);font-weight:600}
 @media(prefers-reduced-motion:reduce){.tog svg{transition:none}}
 .dot{width:14px;height:14px;border-radius:50%;flex:none}
 .ch em{font-style:normal;color:var(--mut);font-size:14px}
-.ch .btn{min-height:36px;padding:0 12px;font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .nm{background:none;border:0;padding:6px 0;text-align:left;font-weight:600;font-size:17px;min-height:44px}
 .nm:hover{text-decoration:underline}
@@ -105,6 +105,24 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
 #sMsg{margin:0;font-weight:600;min-height:1.5em}
 #sMsg.err{color:var(--need)}
 .foot .btn{flex:0 0 auto}
+.subcat{margin-left:clamp(10px,3vw,28px)}
+.sh{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.sh .tog{min-height:48px;padding:8px 0}
+.sh h3{font:700 20px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0}
+.subcat.open .tog svg{transform:rotate(90deg)}
+.ch>.btn,.sh>.btn{min-height:36px;padding:0 12px;font-size:14px;flex:none}
+.adds{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+.adds .btn{min-height:40px;font-size:15px}
+#list>.adds{padding-top:8px}
+.sw{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}
+.sw legend{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px;padding:0}
+.sw label{display:block;position:relative}
+.sw input{position:absolute;opacity:0;width:44px;height:44px;margin:0;cursor:pointer}
+.sw span{display:block;width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
+.sw input:checked+span{box-shadow:0 0 0 3px var(--ink)}
+.sw input:focus-visible+span{outline:3px solid var(--ord);outline-offset:3px}
+#cMsg{margin:0;color:var(--need);font-weight:600;min-height:1.2em}
+.del.sure{background:var(--need);color:#fff;border-color:var(--need)}
 .sync{margin:10px 0 0;font-size:14px;color:#a9b6c1}
 .sync button{background:none;border:0;color:#eef2f5;text-decoration:underline;padding:4px 0;min-height:32px;font-size:14px}
 </style>
@@ -178,6 +196,8 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
   <label>Part name<input id="fName" required maxlength="120"></label>
   <label>Category<select id="fCat"></select></label>
   <label id="newCatL" hidden>New category name<input id="fNewCat" maxlength="80"></label>
+  <label>Subcategory<select id="fSub"></select></label>
+  <label id="newSubL" hidden>New subcategory name<input id="fNewSub" maxlength="80"></label>
   <div class="two">
    <label>Status<select id="fStat"><option value="ok">Have</option><option value="need">Need</option><option value="ordered">Ordered</option></select></label>
    <label>Ordered on<input id="fDate" type="date"></label>
@@ -192,6 +212,26 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
    <span class="sp"></span>
    <button class="btn" id="fCancel" type="button">Cancel</button>
    <button class="btn pri" type="submit">Save</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="catDlg">
+ <form id="catFrm" method="dialog">
+  <h2 id="cH">Edit category</h2>
+  <p class="note" id="cParent" hidden></p>
+  <label>Name<input id="cName" required maxlength="80"></label>
+  <fieldset class="sw" id="cColors"><legend>Colour</legend><div class="sw" id="cSw"></div></fieldset>
+  <div class="foot" id="cMove">
+   <button class="btn" id="cUp" type="button">Move up</button>
+   <button class="btn" id="cDown" type="button">Move down</button>
+  </div>
+  <p id="cMsg" role="status"></p>
+  <div class="foot">
+   <button class="btn del" id="cDel" type="button">Delete</button>
+   <span class="sp"></span>
+   <button class="btn" id="cCancel" type="button">Cancel</button>
+   <button class="btn pri" id="cSave" type="submit">Save</button>
   </div>
  </form>
 </dialog>
@@ -241,6 +281,9 @@ label input,label select,label textarea{min-height:44px;font-size:16px;padding:8
 <script>
 {
 const LBL={ok:'Have',need:'Need',ordered:'Ordered'};
+let PALETTE=['#e2a400','#c81f27','#c4762f','#1d66c4','#2a9d8f','#7b4fb5','#8a96a1','#5d6b77','#6b7a86'];
+const SEP='\u0001';
+const CHEV='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -265,7 +308,7 @@ function run(fn,...args){
 function setSync(t){$('sync').textContent=t}
 function syncedText(){return lastSync?'Saved · updated '+new Date(lastSync).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):''}
 function apply(d){
- S.cats=d.cats;S.items=d.items;S.log=d.log;S.late=d.lateDays||14;S.loaded=true;lastSync=Date.now();
+ S.cats=d.cats.map(c=>({...c,subs:c.subs||[]}));S.items=d.items.map(i=>({...i,sub:i.sub||''}));S.log=d.log;if(d.palette)PALETTE=d.palette;S.late=d.lateDays||14;S.loaded=true;lastSync=Date.now();
  setSync(syncedText());render();
 }
 async function refresh(){
@@ -310,7 +353,8 @@ let tt;
 function toast(m,u){$('tMsg').textContent=m;$('tUndo').hidden=!u;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)}
 
 /* ---------- view ---------- */
-const catOf=n=>S.cats.find(c=>c.name===n)||{name:n,color:'#6b7a86'};
+const catOf=n=>S.cats.find(c=>c.name===n)||{name:n,color:'#6b7a86',subs:[]};
+const where=i=>i.sub?`${i.cat} · ${i.sub}`:i.cat;
 const isLate=it=>it.status==='ordered'&&it.date&&since(it.date)>S.late;
 function setStatus(it,s){it.status=s;it.date=s==='ordered'?today():''}
 
@@ -318,7 +362,7 @@ function match(it){
  const f=S.f,q=S.q.trim().toLowerCase();
  if(f==='late'&&!isLate(it))return false;
  if(f!=='all'&&f!=='late'&&it.status!==f)return false;
- if(q&&!(it.name+' '+it.cat+' '+it.note).toLowerCase().includes(q))return false;
+ if(q&&!(it.name+' '+it.cat+' '+it.sub+' '+it.note).toLowerCase().includes(q))return false;
  return true;
 }
 function subLine(it){
@@ -349,37 +393,54 @@ function render(){
  const filtered=S.f!=='all'||!!S.q.trim();
  $('allTog').textContent=S.cats.every(c=>S.open.includes(c.name))?'Close all':'Open all';
  $('allTog').hidden=filtered;
+ const meta=l=>{const n=l.filter(i=>i.status==='need').length,o=l.filter(i=>i.status==='ordered').length;return [`${l.length} item${l.length===1?'':'s'}`,n?`<span class="n">${n} need</span>`:'',o?`<span class="o">${o} on order</span>`:''].filter(Boolean).join(' · ')};
+ const row=it=>`<div class="row"><div><button class="nm" type="button" data-act="edit" data-id="${esc(it.id)}">${esc(it.name)}</button>${subLine(it)}</div><div class="seg" role="group" aria-label="Status of ${esc(it.name)}">${['ok','need','ordered'].map(s=>`<button type="button" data-act="set" data-id="${esc(it.id)}" data-s="${s}" aria-pressed="${it.status===s}">${LBL[s]}</button>`).join('')}</div></div>`;
  const html=S.cats.map(c=>{
   const all=its.filter(i=>i.cat===c.name);
   const rows=all.filter(match);
   if(!rows.length&&filtered)return '';
-  const n=all.filter(i=>i.status==='need').length,o=all.filter(i=>i.status==='ordered').length;
-  const meta=[`${all.length} items`,n?`<span class="n">${n} need</span>`:'',o?`<span class="o">${o} on order</span>`:''].filter(Boolean).join(' · ');
   const open=filtered||S.open.includes(c.name);
-  return `<section class="cat${open?' open':''}"><div class="ch"><button class="tog" type="button" data-act="tog" data-cat="${esc(c.name)}" aria-expanded="${open}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dot" style="background:${esc(c.color)}"></span><h2>${esc(c.name)}</h2><em>${meta}</em></button><button class="btn" type="button" data-act="addTo" data-cat="${esc(c.name)}">Add</button></div>`+
-   (!open?'':rows.length?rows.map(it=>`<div class="row"><div><button class="nm" type="button" data-act="edit" data-id="${esc(it.id)}">${esc(it.name)}</button>${subLine(it)}</div><div class="seg" role="group" aria-label="Status of ${esc(it.name)}">${['ok','need','ordered'].map(s=>`<button type="button" data-act="set" data-id="${esc(it.id)}" data-s="${s}" aria-pressed="${it.status===s}">${LBL[s]}</button>`).join('')}</div></div>`).join(''):`<p class="empty">No parts in this category yet.</p>`)+
-   `</section>`;
+  let body='';
+  if(open){
+   body+=rows.filter(i=>!i.sub||!c.subs.includes(i.sub)).map(row).join('');
+   body+=c.subs.map(sb=>{
+    const sall=all.filter(i=>i.sub===sb),srows=sall.filter(match);
+    if(!srows.length&&filtered)return '';
+    const key=c.name+SEP+sb,so=filtered||S.open.includes(key);
+    return `<div class="subcat${so?' open':''}"><div class="sh"><button class="tog" type="button" data-act="tog" data-key="${esc(key)}" aria-expanded="${so}">${CHEV}<h3>${esc(sb)}</h3><em>${meta(sall)}</em></button><button class="btn" type="button" data-act="editCat" data-cat="${esc(c.name)}" data-sub="${esc(sb)}" aria-label="Edit subcategory ${esc(sb)}">Edit</button></div>`+
+     (so?srows.map(row).join('')+(srows.length?'':'<p class="empty">No parts here yet.</p>')+(filtered?'':`<div class="adds"><button class="btn" type="button" data-act="addTo" data-cat="${esc(c.name)}" data-sub="${esc(sb)}">Add part to ${esc(sb)}</button></div>`):'')+`</div>`;
+   }).join('');
+   if(!all.length&&!c.subs.length)body+='<p class="empty">Nothing in this category yet.</p>';
+   if(!filtered)body+=`<div class="adds"><button class="btn" type="button" data-act="addTo" data-cat="${esc(c.name)}">Add part</button><button class="btn" type="button" data-act="addSub" data-cat="${esc(c.name)}">Add subcategory</button></div>`;
+  }
+  return `<section class="cat${open?' open':''}"><div class="ch"><button class="tog" type="button" data-act="tog" data-key="${esc(c.name)}" aria-expanded="${open}">${CHEV}<span class="dot" style="background:${esc(c.color)}"></span><h2>${esc(c.name)}</h2><em>${meta(all)}</em></button><button class="btn" type="button" data-act="editCat" data-cat="${esc(c.name)}" aria-label="Edit category ${esc(c.name)}">Edit</button></div>${body}</section>`;
  }).join('');
- $('list').innerHTML=html||`<p class="empty">No parts match. Try another filter or search.</p>`;
+ $('list').innerHTML=(html||`<p class="empty">No parts match. Try another filter or search.</p>`)+(filtered?'':`<div class="adds"><button class="btn pri" type="button" data-act="addCat">Add category</button></div>`);
 
  $('needH').textContent=`Need to order (${need.length})`;
  $('needL').innerHTML=need.length?S.cats.map(c=>{
   const l=need.filter(i=>i.cat===c.name);
-  return l.length?`<div class="grp">${esc(c.name)}</div><ul>${l.map(i=>`<li><b>${esc(i.name)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</li>`).join('')}</ul>`:'';
+  return l.length?`<div class="grp">${esc(c.name)}</div><ul>${l.map(i=>`<li><b>${esc(i.sub?i.sub+', '+i.name:i.name)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</li>`).join('')}</ul>`:'';
  }).join(''):`<p class="empty">Nothing on the list. Tap Need on any part to add it.</p>`;
  $('copy').disabled=$('ordAll').disabled=!need.length;
 
  const byDate={};
  ord.forEach(i=>{(byDate[i.date||'']??=[]).push(i)});
  const dates=Object.keys(byDate).sort();
- $('ordL').innerHTML=dates.length?dates.map(d=>`<div class="batch"><div><b>${byDate[d].length} part${byDate[d].length>1?'s':''}</b> ${d?`ordered ${esc(fd(d))}`:'no date'}${d&&since(d)>S.late?`<small class="sub late">${since(d)} days ago. Follow up</small>`:''}</div><button class="btn" type="button" data-act="recv" data-d="${esc(d)}">Received</button></div><ul>${byDate[d].map(i=>`<li>${esc(i.name)} <small>${esc(i.cat)}</small></li>`).join('')}</ul>`).join(''):`<p class="empty">Nothing on order.</p>`;
+ $('ordL').innerHTML=dates.length?dates.map(d=>`<div class="batch"><div><b>${byDate[d].length} part${byDate[d].length>1?'s':''}</b> ${d?`ordered ${esc(fd(d))}`:'no date'}${d&&since(d)>S.late?`<small class="sub late">${since(d)} days ago. Follow up</small>`:''}</div><button class="btn" type="button" data-act="recv" data-d="${esc(d)}">Received</button></div><ul>${byDate[d].map(i=>`<li>${esc(i.name)} <small>${esc(where(i))}</small></li>`).join('')}</ul>`).join(''):`<p class="empty">Nothing on order.</p>`;
 
  $('logL').innerHTML=S.log.slice(0,15).map(l=>`<li>${esc(l.m)}<small>${esc(l.who)} · ${esc(new Date(l.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small></li>`).join('');
 }
 
 /* ---------- edit dialog ---------- */
 let editing=null;
-function openDlg(it,cat){
+function fillSubs(cat,cur){
+ const subs=cat==='__new'?[]:catOf(cat).subs;
+ $('fSub').innerHTML=`<option value="">None</option>`+subs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')+`<option value="__new">New subcategory…</option>`;
+ $('fSub').value=subs.includes(cur)?cur:'';
+ $('newSubL').hidden=true;$('fNewSub').value='';
+}
+function openDlg(it,cat,sub){
  if(!S.loaded)return;
  editing=it;
  $('dlgH').textContent=it?'Edit part':'Add part';
@@ -387,6 +448,7 @@ function openDlg(it,cat){
  $('fName').value=it?.name||'';
  $('fCat').value=it?.cat||cat||S.cats[0]?.name||'__new';
  $('newCatL').hidden=$('fCat').value!=='__new';$('fNewCat').value='';
+ fillSubs($('fCat').value,it?it.sub:sub||'');
  $('fStat').value=it?.status||'ok';
  $('fDate').value=it?.date||'';
  $('fQty').value=it?.qty??'';
@@ -396,7 +458,8 @@ function openDlg(it,cat){
  $('dlg').showModal();
  $('fName').focus();
 }
-$('fCat').addEventListener('change',()=>{$('newCatL').hidden=$('fCat').value!=='__new'});
+$('fCat').addEventListener('change',()=>{$('newCatL').hidden=$('fCat').value!=='__new';fillSubs($('fCat').value,'')});
+$('fSub').addEventListener('change',()=>{$('newSubL').hidden=$('fSub').value!=='__new'});
 $('fStat').addEventListener('change',()=>{if($('fStat').value==='ordered'&&!$('fDate').value)$('fDate').value=today()});
 $('fCancel').addEventListener('click',()=>$('dlg').close());
 $('fDel').addEventListener('click',()=>{
@@ -408,17 +471,81 @@ $('frm').addEventListener('submit',e=>{
  const name=$('fName').value.trim();if(!name)return;
  let cat=$('fCat').value;
  if(cat==='__new'){cat=$('fNewCat').value.trim();if(!cat){$('fNewCat').focus();return}}
+ let sub=$('fSub').value;
+ if(sub==='__new'){sub=$('fNewSub').value.trim();if(!sub){$('fNewSub').focus();return}}
  const num=v=>v===''?null:Math.max(0,Math.round(Number(v)));
  const st=$('fStat').value;
  const it=editing;
- const vals={id:it?it.id:uid(),cat,name,status:st,date:st==='ordered'?($('fDate').value||today()):'',qty:num($('fQty').value),min:num($('fMin').value),note:$('fNote').value.trim()};
+ const vals={id:it?it.id:uid(),cat,sub,name,status:st,date:st==='ordered'?($('fDate').value||today()):'',qty:num($('fQty').value),min:num($('fMin').value),note:$('fNote').value.trim()};
  if(vals.status==='ok'&&vals.qty!=null&&vals.min!=null&&vals.qty<=vals.min)vals.status='need';
  $('dlg').close();
- if(!S.open.includes(cat)){S.open.push(cat);saveOpen()}
+ for(const k of [cat,sub&&cat+SEP+sub])if(k&&!S.open.includes(k))S.open.push(k);saveOpen();
  act(it?`Updated ${name}`:`Added ${name}`,()=>{
-  if(!S.cats.some(c=>c.name===cat))S.cats.push({name:cat,color:'#6b7a86'});
+  if(!S.cats.some(c=>c.name===cat))S.cats.push({name:cat,color:'#6b7a86',subs:[]});
+  const co=catOf(cat);if(sub&&!co.subs.includes(sub))co.subs.push(sub);
   if(it)Object.assign(it,vals);else S.items.push(vals);
  },'saveItem',[vals],it?{items:[clone(it)],remove:[]}:{items:[],remove:[vals.id]});
+});
+
+/* ---------- category dialog ---------- */
+let cEdit=null; // {parent, oldName}
+function openCat(parent,oldName){
+ if(!S.loaded)return;
+ cEdit={parent:parent||'',oldName:oldName||''};
+ const isSub=!!cEdit.parent;
+ $('cH').textContent=(oldName?'Edit ':'New ')+(isSub?'subcategory':'category');
+ $('cParent').hidden=!isSub;$('cParent').textContent=isSub?`In ${cEdit.parent}`:'';
+ $('cName').value=oldName||'';
+ $('cColors').hidden=isSub;
+ const cur=!isSub&&oldName?catOf(oldName).color:PALETTE[S.cats.length%PALETTE.length];
+ $('cSw').innerHTML=PALETTE.map((c,i)=>`<label><input type="radio" name="cColor" id="cCol${i}" value="${esc(c)}"${c===cur?' checked':''} aria-label="Colour ${i+1}"><span style="background:${esc(c)}"></span></label>`).join('');
+ if(!isSub&&!PALETTE.includes(cur)&&$('cCol0'))$('cCol0').checked=true;
+ $('cMove').hidden=!oldName;$('cDel').hidden=!oldName;
+ $('cDel').classList.remove('sure');$('cDel').textContent='Delete';
+ $('cMsg').textContent='';
+ $('catDlg').showModal();$('cName').focus();
+}
+function siblings(){return cEdit.parent?catOf(cEdit.parent).subs:S.cats.map(c=>c.name)}
+async function catCall(fn,args,done,keepOpen){
+ for(const b of $('catFrm').querySelectorAll('button'))b.disabled=true;
+ $('cMsg').textContent='';
+ pending++;setSync('Saving…');
+ try{
+  const d=await run(fn,...args,me);
+  pending--;undoStack.length=0;apply(d);
+  if(!keepOpen)$('catDlg').close();
+  toast(done,false);
+ }catch(e){pending--;setSync(syncedText());$('cMsg').textContent=e&&e.message?e.message:'Not saved. Check your connection.'}
+ for(const b of $('catFrm').querySelectorAll('button'))b.disabled=false;
+}
+$('cCancel').addEventListener('click',()=>$('catDlg').close());
+$('catFrm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=$('cName').value.trim();if(!name){$('cName').focus();return}
+ const clash=siblings().some(n=>n.toLowerCase()===name.toLowerCase()&&n!==cEdit.oldName);
+ if(clash){$('cMsg').textContent=`There's already one called "${name}" here.`;return}
+ const color=(document.querySelector('input[name=cColor]:checked')||{}).value||'';
+ const {parent,oldName}=cEdit;
+ const key=parent?parent+SEP:'';
+ if(oldName&&oldName!==name){S.open=S.open.map(k=>k===key+oldName?key+name:!parent&&k.startsWith(oldName+SEP)?name+k.slice(oldName.length):k)}
+ else if(!oldName){S.open.push(key+name);if(parent&&!S.open.includes(parent))S.open.push(parent)}
+ saveOpen();
+ catCall('saveCategory',[{parent,oldName,name,color}],oldName?`Saved ${name}`:`Added ${name}`);
+});
+function moveCat(dir){
+ const l=siblings(),i=l.indexOf(cEdit.oldName);
+ if(i+dir<0||i+dir>=l.length){$('cMsg').textContent=dir<0?'Already at the top.':'Already at the bottom.';return}
+ catCall('moveCategory',[{parent:cEdit.parent,name:cEdit.oldName},dir],dir<0?'Moved up':'Moved down',true);
+}
+$('cUp').addEventListener('click',()=>moveCat(-1));
+$('cDown').addEventListener('click',()=>moveCat(1));
+$('cDel').addEventListener('click',()=>{
+ const {parent,oldName}=cEdit;
+ const n=S.items.filter(i=>parent?i.cat===parent&&i.sub===oldName:i.cat===oldName).length;
+ if(n){$('cMsg').textContent=`Move or delete the ${n} part${n>1?'s':''} in "${oldName}" first.`;return}
+ const b=$('cDel');
+ if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to delete';return}
+ catCall('deleteCategory',[{parent,name:oldName}],`Deleted ${oldName}`);
 });
 
 /* ---------- settings ---------- */
@@ -489,10 +616,13 @@ document.addEventListener('click',e=>{
    act(`${it.name}: ${LBL[s].toLowerCase()}${s==='ok'&&it.status==='ordered'?' (received)':''}`,()=>setStatus(it,s),'setStatus',[[it.id],s],{items:[clone(it)],remove:[]});
    break;}
   case 'edit':openDlg(it);break;
-  case 'addTo':openDlg(null,b.dataset.cat);break;
+  case 'addTo':openDlg(null,b.dataset.cat,b.dataset.sub);break;
+  case 'editCat':b.dataset.sub?openCat(b.dataset.cat,b.dataset.sub):openCat('',b.dataset.cat);break;
+  case 'addSub':openCat(b.dataset.cat,'');break;
+  case 'addCat':openCat('','');break;
   case 'tog':{
    if(S.f!=='all'||S.q.trim())return;
-   const c=b.dataset.cat;
+   const c=b.dataset.key;
    S.open=S.open.includes(c)?S.open.filter(x=>x!==c):[...S.open,c];saveOpen();render();break;}
   case 'recv':{
    const l=S.items.filter(i=>i.status==='ordered'&&(i.date||'')===b.dataset.d);
@@ -504,14 +634,14 @@ $('add').addEventListener('click',()=>openDlg(null));
 $('undo').addEventListener('click',doUndo);
 $('tUndo').addEventListener('click',doUndo);
 $('refresh').addEventListener('click',()=>{setSync('Refreshing…');refresh()});
-$('allTog').addEventListener('click',()=>{S.open=S.cats.every(c=>S.open.includes(c.name))?[]:S.cats.map(c=>c.name);saveOpen();render()});
+$('allTog').addEventListener('click',()=>{S.open=S.cats.every(c=>S.open.includes(c.name))?[]:S.cats.flatMap(c=>[c.name,...c.subs.map(x=>c.name+SEP+x)]);saveOpen();render()});
 $('ordAll').addEventListener('click',()=>{
  const l=S.items.filter(i=>i.status==='need');
  act(`Ordered ${l.length} part${l.length>1?'s':''}`,()=>l.forEach(i=>setStatus(i,'ordered')),'setStatus',[l.map(i=>i.id),'ordered'],{items:clone(l),remove:[]});
 });
 $('copy').addEventListener('click',async()=>{
  const need=S.items.filter(i=>i.status==='need');
- const txt=`Need to order, ${fd(today())}\n`+S.cats.map(c=>{const l=need.filter(i=>i.cat===c.name);return l.length?`\n${c.name}\n`+l.map(i=>`- ${i.name}${i.note?' ('+i.note+')':''}`).join('\n'):''}).join('')+'\n';
+ const txt=`Need to order, ${fd(today())}\n`+S.cats.map(c=>{const l=need.filter(i=>i.cat===c.name);return l.length?`\n${c.name}\n`+l.map(i=>`- ${i.sub?i.sub+', ':''}${i.name}${i.note?' ('+i.note+')':''}`).join('\n'):''}).join('')+'\n';
  try{await navigator.clipboard.writeText(txt);toast('Shopping list copied',false)}
  catch(err){
   const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
@@ -522,7 +652,7 @@ $('copy').addEventListener('click',async()=>{
 $('q').addEventListener('input',()=>{S.q=$('q').value;render()});
 
 /* keep up with other people's changes */
-setInterval(()=>{if(document.visibilityState==='visible'&&!$('dlg').open&&!$('setDlg').open)refresh()},30000);
+setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))refresh()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>15000)refresh()});
 
 render();

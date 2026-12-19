@@ -105,16 +105,36 @@ You can open the sheet and edit it by hand at any time. The app picks up your ed
 within 30 seconds.
 
 - **Parts tab:** one row per part. **Status** must be `Have`, `Need` or `Ordered`.
-  **Ordered on** takes a date like `2026-10-16` or `10/16`. To add a part by hand, fill
-  in Category and Part and leave **ID** blank; the app fills it in.
-- **Categories tab:** the order of rows is the order in the app. **Color** is a hex
-  colour like `#c4762f`. A category typed on the Parts tab that isn't listed here still
-  shows up, at the bottom, in grey.
+  **Ordered on** takes a date like `2026-10-16` or `10/16`. **Subcategory** is optional.
+  To add a part by hand, fill in Category, Part and (if you like) Subcategory, and leave
+  **ID** blank; the app fills it in.
+- **Categories tab:** one row per category with its **Color** (a hex colour like
+  `#c4762f`), followed by one row per subcategory, with the category's name in
+  **Category** and the subcategory's name in **Subcategory**. The order of rows is the
+  order in the app. A category or subcategory typed on the Parts tab that isn't listed
+  here still shows up, at the bottom. It's easier to manage categories in the app
+  (below) than here.
 - **Activity tab:** every change made in the app, with who and when. You can clear old
   rows whenever you like.
 
-Don't rename the three tabs or move the columns on the Parts tab. The app looks for them
-by name and position.
+Don't rename the three tabs or the column headings in row 1. The app finds the columns
+by their headings, so you can reorder columns or add your own columns to the Parts tab.
+
+## Categories and subcategories
+
+- **Add a category:** the **Add category** button at the bottom of the list.
+- **Add a subcategory:** open a category, then tap **Add subcategory** at the bottom of
+  it. Subcategories open and close like categories.
+- **Edit:** the **Edit** button on any category or subcategory lets you rename it, pick
+  its colour (categories only), move it up or down, or delete it. Renaming updates every
+  part in it.
+- **Delete** only works on an empty category or subcategory, so parts never disappear by
+  accident. Move its parts first: open a part and change its Category or Subcategory.
+- **Move a part** between categories or subcategories by opening it and changing
+  **Category** and **Subcategory**.
+
+Sheets made before subcategories existed are upgraded automatically the first time the
+new version opens them: a Subcategory column is added and nothing else changes.
 
 ## Updating the app later
 
