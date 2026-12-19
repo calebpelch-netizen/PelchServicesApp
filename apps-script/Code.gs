@@ -45,7 +45,13 @@ const PALETTE = ['#e2a400', '#c81f27', '#c4762f', '#1d66c4', '#2a9d8f', '#7b4fb5
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Shop inventory')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    // When saved to a phone's home screen: open full screen like an app, with a
+    // dark status bar instead of a white strip above the header.
+    .addMetaTag('apple-mobile-web-app-capable', 'yes')
+    .addMetaTag('mobile-web-app-capable', 'yes')
+    .addMetaTag('apple-mobile-web-app-status-bar-style', 'black')
+    .addMetaTag('apple-mobile-web-app-title', 'Inventory');
 }
 
 /* ---------- setup ---------- */
