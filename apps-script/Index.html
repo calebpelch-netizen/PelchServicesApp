@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f161d);--ink:light-dark(#15212b,#e8edf1);--mut:light-dark(#5a6671,#98a5b0);--line:light-dark(#e1e5e8,#25313c);--soft:light-dark(#f3f5f6,#17212b);--band:light-dark(#15212b,#0a1016);--need:light-dark(#c81f27,#ff5a60);--ord:light-dark(#1d66c4,#5aa2ff);--cu:#c4762f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ord);outline-offset:2px}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+
+header{background:var(--band);color:#eef2f5;padding-block:22px 26px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand small{display:block;color:#a9b6c1;font-size:14px;font-weight:500}
+h1{font-size:clamp(34px,5vw,50px);font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+header .btn{background:transparent;border-color:#3a4a58;color:#eef2f5}
+header .btn.pri,.btn.pri{background:var(--cu);border-color:var(--cu);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.kpi{border-top:1px solid #34444f;padding-top:10px;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;text-align:left;padding-left:0}
+.kpi .big{font-size:clamp(34px,5vw,48px);font-weight:700}
+.kpi span{display:block;color:#a9b6c1;font-size:14px}
+.kpi.n .big{color:#ff6b70}.kpi.o .big{color:#7db6ff}.kpi.l .big{color:#ffb15e}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+.bar .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#q{flex:1 1 200px;min-height:44px;font-size:16px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft)}
+
+main .in{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;padding-block:24px 64px}
+@media(max-width:900px){main .in{grid-template-columns:minmax(0,1fr)}}
+section.cat{margin-bottom:4px}section.cat.open{margin-bottom:24px}
+.ch{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+section.cat.open .ch{border-bottom:2px solid var(--ink)}
+.tog{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;background:none;border:0;padding:12px 0;text-align:left;min-height:56px}
+.tog h2{font-size:24px;font-weight:700}
+.tog svg{flex:none;transition:transform .15s;color:var(--mut)}
+section.cat.open .tog svg{transform:rotate(90deg)}
+.ch em .n{color:var(--need);font-weight:600}.ch em .o{color:var(--ord);font-weight:600}
+@media(prefers-reduced-motion:reduce){.tog svg{transition:none}}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.ch em{font-style:normal;color:var(--mut);font-size:14px}
+.ch .btn{min-height:36px;padding:0 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.nm{background:none;border:0;padding:6px 0;text-align:left;font-weight:600;font-size:17px;min-height:44px}
+.nm:hover{text-decoration:underline}
+.sub{display:block;font-size:14px;color:var(--mut);font-weight:400}
+.sub .late{color:var(--need);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{min-height:40px;min-width:72px;padding:0 10px;border:0;background:var(--bg);font-weight:600;font-size:15px;color:var(--mut)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg [data-s=ok][aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg [data-s=need][aria-pressed=true]{background:var(--need);color:#fff}
+.seg [data-s=ordered][aria-pressed=true]{background:var(--ord);color:#fff}
+.empty{color:var(--mut);padding:28px 0}
+
+aside{display:flex;flex-direction:column;gap:20px}
+.card{background:var(--soft);border-radius:12px;padding:18px}
+.card h2{font-size:24px;font-weight:700;margin-bottom:8px}
+.card ul{list-style:none;margin:0 0 12px;padding:0}
+.card li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.card li b{font-weight:600}
+.card li small{display:block;color:var(--mut);font-size:13px}
+.card .acts .btn{flex:1 1 auto}
+.need h2{color:var(--need)}
+.grp{font-size:13px;color:var(--mut);margin-top:8px;font-weight:600}
+.batch{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+
+dialog{border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0a101699}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h2{font-size:28px;font-weight:700}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+label input,label select,label textarea{min-height:44px;font-size:16px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:400}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.foot .sp{flex:1}
+.del{color:var(--need)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:12px;z-index:20;max-width:calc(100vw - 32px);box-shadow:0 6px 24px #0004}
+#toast.on{display:flex}
+#toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:600;min-height:40px;padding:0 10px}
+.note{color:var(--mut);font-size:13px}
+.sync{margin:10px 0 0;font-size:14px;color:#a9b6c1}
+.sync button{background:none;border:0;color:#eef2f5;text-decoration:underline;padding:4px 0;min-height:32px;font-size:14px}
+</style>
+</head>
+<body>
+<header class="pad">
+ <div class="in">
+  <div class="top">
+   <div class="brand">
+    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="10" fill="#c4762f"/><path d="M17 33c-4-3-4-9 0-14 1 3 3 4 4 4 0-5 2-9 6-12-1 5 1 8 3 11 3 4 2 9-2 11-1-3-3-4-5-5 0 2-1 4-2 5-2 0-3 0-4 0z" fill="#fff"/></svg>
+    <div><small>Pelch Services</small><h1>Shop inventory</h1></div>
+   </div>
+   <div class="acts">
+    <button class="btn" id="undo" type="button" disabled>Undo</button>
+    <button class="btn" id="refresh" type="button">Refresh</button>
+    <button class="btn pri" id="add" type="button">Add item</button>
+   </div>
+  </div>
+  <p class="sync"><span id="sync">Loading…</span> · <button type="button" id="meBtn">You: <span id="me"></span></button></p>
+  <div class="kpis">
+   <button class="kpi n" type="button" data-f="need"><div class="big" id="kNeed">–</div><span>Need to order</span></button>
+   <button class="kpi o" type="button" data-f="ordered"><div class="big" id="kOrd">–</div><span>On order</span></button>
+   <button class="kpi l" type="button" data-f="late"><div class="big" id="kLate">–</div><span>Ordered over 14 days ago</span></button>
+   <button class="kpi" type="button" data-f="all"><div class="big" id="kAll">–</div><span>Parts tracked</span></button>
+  </div>
+ </div>
+</header>
+
+<div class="bar pad">
+ <div class="in">
+  <div class="chips" id="chips">
+   <button class="chip" type="button" data-f="all">All</button>
+   <button class="chip" type="button" data-f="need">Need</button>
+   <button class="chip" type="button" data-f="ordered">On order</button>
+   <button class="chip" type="button" data-f="ok">Have</button>
+  </div>
+  <input id="q" type="search" placeholder="Search parts" aria-label="Search parts" autocomplete="off">
+  <button class="chip" id="allTog" type="button">Open all</button>
+ </div>
+</div>
+
+<main class="pad">
+ <div class="in">
+  <div id="list"><p class="empty">Loading the inventory from the Google Sheet…</p></div>
+  <aside>
+   <div class="card need">
+    <h2 id="needH">Need to order</h2>
+    <div id="needL"></div>
+    <div class="acts">
+     <button class="btn" id="copy" type="button">Copy list</button>
+     <button class="btn pri" id="ordAll" type="button">Mark all ordered</button>
+    </div>
+   </div>
+   <div class="card">
+    <h2>On order</h2>
+    <div id="ordL"></div>
+   </div>
+   <div class="card">
+    <h2>Recent activity</h2>
+    <ul id="logL"></ul>
+   </div>
+   <p class="note">Saved to the shared Google Sheet. Other people's changes show up within 30 seconds, or tap Refresh.</p>
+  </aside>
+ </div>
+</main>
+
+<dialog id="dlg">
+ <form id="frm" method="dialog">
+  <h2 id="dlgH">Edit item</h2>
+  <label>Part name<input id="fName" required maxlength="120"></label>
+  <label>Category<select id="fCat"></select></label>
+  <label id="newCatL" hidden>New category name<input id="fNewCat" maxlength="80"></label>
+  <div class="two">
+   <label>Status<select id="fStat"><option value="ok">Have</option><option value="need">Need</option><option value="ordered">Ordered</option></select></label>
+   <label>Ordered on<input id="fDate" type="date"></label>
+  </div>
+  <div class="two">
+   <label>On hand (optional)<input id="fQty" type="number" min="0" inputmode="numeric"></label>
+   <label>Reorder at (optional)<input id="fMin" type="number" min="0" inputmode="numeric"></label>
+  </div>
+  <label>Note<input id="fNote" maxlength="200" placeholder="Supplier, size, which truck…"></label>
+  <div class="foot">
+   <button class="btn del" id="fDel" type="button">Delete</button>
+   <span class="sp"></span>
+   <button class="btn" id="fCancel" type="button">Cancel</button>
+   <button class="btn pri" type="submit">Save</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="nameDlg">
+ <form id="nameFrm" method="dialog">
+  <h2>Who's using this phone?</h2>
+  <p class="note">Your name goes in the activity log next to the changes you make.</p>
+  <label>Your name<input id="fMe" required maxlength="60" autocomplete="name"></label>
+  <div class="foot"><span class="sp"></span><button class="btn pri" type="submit">Save</button></div>
+ </form>
+</dialog>
+
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo" type="button">Undo</button></div>
+
+<script>
+{
+const LATE=14;
+const LBL={ok:'Have',need:'Need',ordered:'Ordered'};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const since=s=>Math.round((pd(today())-pd(s))/864e5);
+const fd=s=>pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+let S={cats:[],items:[],log:[],f:'all',q:'',open:[],loaded:false};
+try{const o=JSON.parse(ls.get('inv-open'));if(Array.isArray(o))S.open=o}catch(e){}
+let me=ls.get('inv-me')||'';
+const undoStack=[];
+let pending=0,lastSync=0;
+
+/* ---------- server ---------- */
+function run(fn,...args){
+ return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+}
+function setSync(t){$('sync').textContent=t}
+function syncedText(){return lastSync?'Saved · updated '+new Date(lastSync).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):''}
+function apply(d){
+ S.cats=d.cats;S.items=d.items;S.log=d.log;S.loaded=true;lastSync=Date.now();
+ setSync(syncedText());render();
+}
+async function refresh(){
+ if(pending)return;
+ try{const d=await run('getData');if(!pending){if(JSON.stringify(d.items)!==JSON.stringify(S.items))undoStack.length=0;apply(d)}}
+ catch(e){setSync('Offline: could not reach the Google Sheet');if(!S.loaded)$('list').innerHTML='<p class="empty">Could not load the inventory. Check your connection, then tap Refresh.</p>'}
+}
+/* Apply the change on screen right away, then save it. undo = {items:[before], remove:[ids]} */
+async function act(msg,local,fn,args,undo){
+ if(!S.loaded)return;
+ local();render();
+ if(undo){undoStack.push(undo);if(undoStack.length>20)undoStack.shift()}
+ toast(msg,!!undo);
+ pending++;setSync('Saving…');
+ try{
+  const d=await run(fn,...args,me);
+  pending--;
+  if(!pending)apply(d);
+ }catch(e){
+  pending--;
+  if(undo)undoStack.pop();
+  toast('Not saved: '+(e&&e.message?e.message:'check your connection'),false);
+  setSync('Not saved');
+  refresh();
+ }
+}
+function doUndo(){
+ const u=undoStack.pop();if(!u)return;
+ act('Undone',()=>{
+  S.items=S.items.filter(i=>!u.remove.includes(i.id));
+  u.items.forEach(b=>{const i=S.items.findIndex(x=>x.id===b.id);if(i>=0)S.items[i]=b;else S.items.push(b)});
+ },'restore',[u.items,u.remove],null);
+}
+
+let tt;
+function toast(m,u){$('tMsg').textContent=m;$('tUndo').hidden=!u;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)}
+
+/* ---------- view ---------- */
+const catOf=n=>S.cats.find(c=>c.name===n)||{name:n,color:'#6b7a86'};
+const isLate=it=>it.status==='ordered'&&it.date&&since(it.date)>LATE;
+function setStatus(it,s){it.status=s;it.date=s==='ordered'?today():''}
+
+function match(it){
+ const f=S.f,q=S.q.trim().toLowerCase();
+ if(f==='late'&&!isLate(it))return false;
+ if(f!=='all'&&f!=='late'&&it.status!==f)return false;
+ if(q&&!(it.name+' '+it.cat+' '+it.note).toLowerCase().includes(q))return false;
+ return true;
+}
+function subLine(it){
+ const p=[];
+ if(it.status==='ordered'&&it.date){
+  const d=since(it.date);
+  p.push(isLate(it)?`<span class="late">Ordered ${esc(fd(it.date))}, ${d} days ago. Follow up</span>`:`Ordered ${esc(fd(it.date))}${d>0?`, ${d} day${d>1?'s':''} ago`:', today'}`);
+ }
+ if(it.qty!=null)p.push(`${esc(it.qty)} on hand${it.min!=null?`, reorder at ${esc(it.min)}`:''}`);
+ if(it.note)p.push(esc(it.note));
+ return p.length?`<span class="sub">${p.join(' · ')}</span>`:'';
+}
+
+function render(){
+ $('me').textContent=me||'set your name';
+ for(const b of document.querySelectorAll('#chips .chip'))b.setAttribute('aria-pressed',String(b.dataset.f===S.f||(S.f==='late'&&b.dataset.f==='ordered')));
+ $('undo').disabled=!undoStack.length;
+ if(!S.loaded)return;
+ const its=S.items;
+ const need=its.filter(i=>i.status==='need');
+ const ord=its.filter(i=>i.status==='ordered');
+ $('kNeed').textContent=need.length;
+ $('kOrd').textContent=ord.length;
+ $('kLate').textContent=ord.filter(isLate).length;
+ $('kAll').textContent=its.length;
+
+ const filtered=S.f!=='all'||!!S.q.trim();
+ $('allTog').textContent=S.cats.every(c=>S.open.includes(c.name))?'Close all':'Open all';
+ $('allTog').hidden=filtered;
+ const html=S.cats.map(c=>{
+  const all=its.filter(i=>i.cat===c.name);
+  const rows=all.filter(match);
+  if(!rows.length&&filtered)return '';
+  const n=all.filter(i=>i.status==='need').length,o=all.filter(i=>i.status==='ordered').length;
+  const meta=[`${all.length} items`,n?`<span class="n">${n} need</span>`:'',o?`<span class="o">${o} on order</span>`:''].filter(Boolean).join(' · ');
+  const open=filtered||S.open.includes(c.name);
+  return `<section class="cat${open?' open':''}"><div class="ch"><button class="tog" type="button" data-act="tog" data-cat="${esc(c.name)}" aria-expanded="${open}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dot" style="background:${esc(c.color)}"></span><h2>${esc(c.name)}</h2><em>${meta}</em></button><button class="btn" type="button" data-act="addTo" data-cat="${esc(c.name)}">Add</button></div>`+
+   (!open?'':rows.length?rows.map(it=>`<div class="row"><div><button class="nm" type="button" data-act="edit" data-id="${esc(it.id)}">${esc(it.name)}</button>${subLine(it)}</div><div class="seg" role="group" aria-label="Status of ${esc(it.name)}">${['ok','need','ordered'].map(s=>`<button type="button" data-act="set" data-id="${esc(it.id)}" data-s="${s}" aria-pressed="${it.status===s}">${LBL[s]}</button>`).join('')}</div></div>`).join(''):`<p class="empty">No parts in this category yet.</p>`)+
+   `</section>`;
+ }).join('');
+ $('list').innerHTML=html||`<p class="empty">No parts match. Try another filter or search.</p>`;
+
+ $('needH').textContent=`Need to order (${need.length})`;
+ $('needL').innerHTML=need.length?S.cats.map(c=>{
+  const l=need.filter(i=>i.cat===c.name);
+  return l.length?`<div class="grp">${esc(c.name)}</div><ul>${l.map(i=>`<li><b>${esc(i.name)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</li>`).join('')}</ul>`:'';
+ }).join(''):`<p class="empty">Nothing on the list. Tap Need on any part to add it.</p>`;
+ $('copy').disabled=$('ordAll').disabled=!need.length;
+
+ const byDate={};
+ ord.forEach(i=>{(byDate[i.date||'']??=[]).push(i)});
+ const dates=Object.keys(byDate).sort();
+ $('ordL').innerHTML=dates.length?dates.map(d=>`<div class="batch"><div><b>${byDate[d].length} part${byDate[d].length>1?'s':''}</b> ${d?`ordered ${esc(fd(d))}`:'no date'}${d&&since(d)>LATE?`<small class="sub late">${since(d)} days ago. Follow up</small>`:''}</div><button class="btn" type="button" data-act="recv" data-d="${esc(d)}">Received</button></div><ul>${byDate[d].map(i=>`<li>${esc(i.name)} <small>${esc(i.cat)}</small></li>`).join('')}</ul>`).join(''):`<p class="empty">Nothing on order.</p>`;
+
+ $('logL').innerHTML=S.log.slice(0,15).map(l=>`<li>${esc(l.m)}<small>${esc(l.who)} · ${esc(new Date(l.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small></li>`).join('');
+}
+
+/* ---------- edit dialog ---------- */
+let editing=null;
+function openDlg(it,cat){
+ if(!S.loaded)return;
+ editing=it;
+ $('dlgH').textContent=it?'Edit part':'Add part';
+ $('fCat').innerHTML=S.cats.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')+`<option value="__new">New category…</option>`;
+ $('fName').value=it?.name||'';
+ $('fCat').value=it?.cat||cat||S.cats[0]?.name||'__new';
+ $('newCatL').hidden=$('fCat').value!=='__new';$('fNewCat').value='';
+ $('fStat').value=it?.status||'ok';
+ $('fDate').value=it?.date||'';
+ $('fQty').value=it?.qty??'';
+ $('fMin').value=it?.min??'';
+ $('fNote').value=it?.note||'';
+ $('fDel').hidden=!it;
+ $('dlg').showModal();
+ $('fName').focus();
+}
+$('fCat').addEventListener('change',()=>{$('newCatL').hidden=$('fCat').value!=='__new'});
+$('fStat').addEventListener('change',()=>{if($('fStat').value==='ordered'&&!$('fDate').value)$('fDate').value=today()});
+$('fCancel').addEventListener('click',()=>$('dlg').close());
+$('fDel').addEventListener('click',()=>{
+ const it=editing;$('dlg').close();
+ act(`Deleted ${it.name}`,()=>{S.items=S.items.filter(i=>i.id!==it.id)},'deleteItem',[it.id],{items:[clone(it)],remove:[]});
+});
+$('frm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=$('fName').value.trim();if(!name)return;
+ let cat=$('fCat').value;
+ if(cat==='__new'){cat=$('fNewCat').value.trim();if(!cat){$('fNewCat').focus();return}}
+ const num=v=>v===''?null:Math.max(0,Math.round(Number(v)));
+ const st=$('fStat').value;
+ const it=editing;
+ const vals={id:it?it.id:uid(),cat,name,status:st,date:st==='ordered'?($('fDate').value||today()):'',qty:num($('fQty').value),min:num($('fMin').value),note:$('fNote').value.trim()};
+ if(vals.status==='ok'&&vals.qty!=null&&vals.min!=null&&vals.qty<=vals.min)vals.status='need';
+ $('dlg').close();
+ if(!S.open.includes(cat)){S.open.push(cat);saveOpen()}
+ act(it?`Updated ${name}`:`Added ${name}`,()=>{
+  if(!S.cats.some(c=>c.name===cat))S.cats.push({name:cat,color:'#6b7a86'});
+  if(it)Object.assign(it,vals);else S.items.push(vals);
+ },'saveItem',[vals],it?{items:[clone(it)],remove:[]}:{items:[],remove:[vals.id]});
+});
+
+/* ---------- name ---------- */
+function askName(){$('fMe').value=me;$('nameDlg').showModal();$('fMe').focus()}
+$('meBtn').addEventListener('click',askName);
+$('nameFrm').addEventListener('submit',e=>{
+ e.preventDefault();const v=$('fMe').value.trim();if(!v)return;
+ me=v;ls.set('inv-me',me);$('nameDlg').close();render();
+});
+
+/* ---------- clicks ---------- */
+function saveOpen(){ls.set('inv-open',JSON.stringify(S.open))}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act],[data-f]');if(!b)return;
+ if(b.dataset.f){S.f=b.dataset.f;render();if(b.classList.contains('kpi'))$('list').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
+ const it=S.items.find(i=>i.id===b.dataset.id);
+ switch(b.dataset.act){
+  case 'set':{
+   if(!it||it.status===b.dataset.s)return;
+   const s=b.dataset.s;
+   act(`${it.name}: ${LBL[s].toLowerCase()}${s==='ok'&&it.status==='ordered'?' (received)':''}`,()=>setStatus(it,s),'setStatus',[[it.id],s],{items:[clone(it)],remove:[]});
+   break;}
+  case 'edit':openDlg(it);break;
+  case 'addTo':openDlg(null,b.dataset.cat);break;
+  case 'tog':{
+   if(S.f!=='all'||S.q.trim())return;
+   const c=b.dataset.cat;
+   S.open=S.open.includes(c)?S.open.filter(x=>x!==c):[...S.open,c];saveOpen();render();break;}
+  case 'recv':{
+   const l=S.items.filter(i=>i.status==='ordered'&&(i.date||'')===b.dataset.d);
+   act(`Received ${l.length} part${l.length>1?'s':''}${b.dataset.d?' ordered '+fd(b.dataset.d):''}`,()=>l.forEach(i=>setStatus(i,'ok')),'setStatus',[l.map(i=>i.id),'ok'],{items:clone(l),remove:[]});
+   break;}
+ }
+});
+$('add').addEventListener('click',()=>openDlg(null));
+$('undo').addEventListener('click',doUndo);
+$('tUndo').addEventListener('click',doUndo);
+$('refresh').addEventListener('click',()=>{setSync('Refreshing…');refresh()});
+$('allTog').addEventListener('click',()=>{S.open=S.cats.every(c=>S.open.includes(c.name))?[]:S.cats.map(c=>c.name);saveOpen();render()});
+$('ordAll').addEventListener('click',()=>{
+ const l=S.items.filter(i=>i.status==='need');
+ act(`Ordered ${l.length} part${l.length>1?'s':''}`,()=>l.forEach(i=>setStatus(i,'ordered')),'setStatus',[l.map(i=>i.id),'ordered'],{items:clone(l),remove:[]});
+});
+$('copy').addEventListener('click',async()=>{
+ const need=S.items.filter(i=>i.status==='need');
+ const txt=`Need to order, ${fd(today())}\n`+S.cats.map(c=>{const l=need.filter(i=>i.cat===c.name);return l.length?`\n${c.name}\n`+l.map(i=>`- ${i.name}${i.note?' ('+i.note+')':''}`).join('\n'):''}).join('')+'\n';
+ try{await navigator.clipboard.writeText(txt);toast('Shopping list copied',false)}
+ catch(err){
+  const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e2){}
+  ta.remove();toast(ok?'Shopping list copied':'Could not copy here',false);
+ }
+});
+$('q').addEventListener('input',()=>{S.q=$('q').value;render()});
+
+/* keep up with other people's changes */
+setInterval(()=>{if(document.visibilityState==='visible'&&!$('dlg').open)refresh()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>15000)refresh()});
+
+render();
+refresh();
+if(!me)askName();
+}
+</script>
+</body>
+</html>
